@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Glassmorphism Clock</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #0f172a;
+            font-family: 'Poppins', sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #canvas-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-radius: 2rem;
+            z-index: 10;
+            padding: 3rem;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: scale(1.02);
+        }
+
+        .clock-text {
+            font-family: 'JetBrains+Mono', monospace;
+            font-weight: 700;
+            background: linear-gradient(to right, #60a5fa, #a78bfa, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(167, 139, 250, 0.3);
+        }
+
+        .date-text {
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            font-size: 0.875rem;
+            margin-top: 1rem;
+        }
+
+        .seconds-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #f472b6;
+            border-radius: 50%;
+            margin: 0 10px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(0.8); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Animasi Partikel -->
+    <canvas id="canvas-bg"></canvas>
+
+    <!-- Kontainer Jam -->
+    <div class="glass-card">
+        <div id="greeting" class="text-blue-400 text-sm font-semibold mb-4 tracking-widest uppercase">Halo!</div>
+        
+        <div class="flex items-center justify-center">
+            <span id="hours" class="clock-text text-6xl md:text-8xl">00</span>
+            <span class="clock-text text-6xl md:text-8xl">:</span>
+            <span id="minutes" class="clock-text text-6xl md:text-8xl">00</span>
+            <div class="flex flex-col items-center ml-4">
+                <span id="seconds" class="text-pink-400 font-mono text-2xl md:text-3xl">00</span>
+                <span id="ampm" class="text-white/40 text-xs font-bold">AM</span>
+            </div>
+        </div>
+
+        <div id="date" class="date-text">Senin, 01 Januari 2024</div>
+    </div>
+
+    <script>
+        // --- ANIMASI BACKGROUND ---
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function initCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = Math.random() * 1 - 0.5;
+                this.speedY = Math.random() * 1 - 0.5;
+                this.color = `rgba(167, 139, 250, ${Math.random() * 0.5})`;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.x < 0) this.x = canvas.width;
+                if (this.y > canvas.height) this.y = 0;
+                if (this.y < 0) this.y = canvas.height;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function createParticles() {
+            particles = [];
+            const count = (canvas.width * canvas.height) / 10000;
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            initCanvas();
+            createParticles();
+        });
+
+        // --- LOGIKA JAM ---
+        function updateClock() {
+            const now = new Date();
+            
+            let h = now.getHours();
+            let m = now.getMinutes();
+            let s = now.getSeconds();
+            let ampm = h >= 12 ? 'PM' : 'AM';
+            
+            // Format 12 jam (Opsional, hapus 3 baris bawah jika mau 24 jam)
+            // h = h % 12;
+            // h = h ? h : 12; 
+
+            // Tambah angka 0 di depan jika < 10
+            h = h < 10 ? '0' + h : h;
+            m = m < 10 ? '0' + m : m;
+            s = s < 10 ? '0' + s : s;
+
+            document.getElementById('hours').innerText = h;
+            document.getElementById('minutes').innerText = m;
+            document.getElementById('seconds').innerText = s;
+            document.getElementById('ampm').innerText = ampm;
+
+            // Update Tanggal
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('date').innerText = now.toLocaleDateString('id-ID', options);
+
+            // Update Greeting
+            const hour = now.getHours();
+            let greeting = "";
+            if (hour < 12) greeting = "Selamat Pagi";
+            else if (hour < 15) greeting = "Selamat Siang";
+            else if (hour < 18) greeting = "Selamat Sore";
+            else greeting = "Selamat Malam";
+            document.getElementById('greeting').innerText = greeting;
+        }
+
+        // Jalankan
+        initCanvas();
+        createParticles();
+        animate();
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
+</body>
+</html>
